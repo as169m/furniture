@@ -160,10 +160,6 @@ const calculateWardrobeCosts = ({
   let laborHours = 0; // This is no longer used for cost but is kept to prevent code breaking
   let featuresCost = 0;
 
-  const material18mmPrice = customMaterialCosts[`${materialType}_18mm`];
-  const material12mmPrice = customMaterialCosts[`${materialType}_12mm`];
-  const material6mmPrice = customMaterialCosts[`${materialType}_6mm`];
-
   // Carcass panels: 2 sides, 1 top, 1 bottom (all 18mm)
   const sidesAreaSqIn = 2 * height * depth;
   const topBottomAreaSqIn = 2 * width * depth;
@@ -258,8 +254,6 @@ const calculateTableCosts = ({
   let laborHours = 0;
   let featuresCost = 0;
 
-  const material18mmPrice = customMaterialCosts[`${materialType}_18mm`];
-
   // Tabletop - 18mm material
   const tabletopAreaSqIn = tableLength * tableWidth;
   materialArea18mm += inchesToSqFeet(tabletopAreaSqIn);
@@ -313,8 +307,6 @@ const calculateSofaCosts = ({
   let laborHours = 0; // This is no longer used for cost but is kept to prevent code breaking
   let featuresCost = 0;
   let upholsteryAreaSqFt = 0;
-
-  const frameMaterialPrice = customMaterialCosts[`${materialType}_18mm`];
 
   // Frame material (simplified)
   const frameVolumeInches = sofaLength * sofaDepth * sofaHeight;
@@ -914,6 +906,11 @@ function App() {
 
     let calculatedAdditionalFeaturesCost = featuresCost;
 
+    if (activeTab === "sofa" && upholsteryAreaSqFt > 0) {
+      calculatedAdditionalFeaturesCost +=
+        upholsteryAreaSqFt * (customSofaUpholsteryCosts[upholsteryType] || 0);
+    }
+
     let currentLightingLength = 0;
     if (hasLighting && activeTab === "wardrobe") {
       currentLightingLength = inchesToFeet(width);
@@ -1073,13 +1070,6 @@ function App() {
     return `${symbol}${(amount * rate).toFixed(2)}`;
   };
 
-  // Helper to format custom costs in the selected currency
-  const formatCustomCost = (amount) => {
-    const rate = CURRENCY_RATES[currency];
-    const symbol = CURRENCY_SYMBOLS[currency];
-    return `${symbol}${(amount * rate).toFixed(2)}`;
-  };
-
   // Helper to render sheet count details
   const renderSheetDetails = (thickness, sheets) => {
     const sheetEntries = Object.entries(sheets);
@@ -1104,11 +1094,28 @@ function App() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-100 to-gray-200 font-sans text-gray-800 p-4 sm:p-6">
       <div className="max-w-4xl mx-auto bg-white shadow-xl rounded-xl overflow-hidden">
-        <header className="bg-blue-600 text-white p-6 flex items-center justify-center rounded-t-xl">
-          <LayoutDashboard className="w-8 h-8 mr-3" />
-          <h1 className="text-3xl font-bold text-center">
-            Furniture Cost Estimator
-          </h1>
+        <header className="bg-blue-600 text-white p-6 flex items-center justify-between rounded-t-xl">
+          <div className="flex items-center">
+            <LayoutDashboard className="w-8 h-8 mr-3" />
+            <h1 className="text-3xl font-bold">Furniture Cost Estimator</h1>
+          </div>
+          <div className="flex items-center space-x-2">
+            <label htmlFor="currencySelect" className="text-sm font-medium whitespace-nowrap">
+              Currency:
+            </label>
+            <select
+              id="currencySelect"
+              value={currency}
+              onChange={(e) => setCurrency(e.target.value)}
+              className="p-2 rounded-md border border-blue-400 bg-blue-700 text-white focus:ring-2 focus:ring-white text-sm"
+            >
+              {Object.entries(CURRENCY_SYMBOLS).map(([code, symbol]) => (
+                <option key={code} value={code}>
+                  {code} ({symbol})
+                </option>
+              ))}
+            </select>
+          </div>
         </header>
 
         {/* Furniture Type Tabs */}
@@ -1546,12 +1553,33 @@ function App() {
 
           {activeTab === "rates_materials" && (
             <section className="bg-indigo-50 p-6 rounded-lg shadow-inner">
-              <h2 className="text-2xl font-semibold text-indigo-800 mb-6 flex items-center">
-                <Settings className="w-6 h-6 mr-2" /> Custom Rates & Materials
-              </h2>
+              <div className="flex items-center justify-between mb-6">
+                <h2 className="text-2xl font-semibold text-indigo-800 flex items-center">
+                  <Settings className="w-6 h-6 mr-2" /> Custom Rates & Materials
+                </h2>
+                <button
+                  onClick={() => {
+                    setMarkupPercentage(20);
+                    setLabourPercentage(70);
+                    setCustomMaterialCosts({ ...DEFAULT_MATERIAL_COSTS_PER_SQFT });
+                    setCustomEdgeBandingCost(DEFAULT_EDGE_BANDING_COST_PER_LINEAR_FT);
+                    setCustomHardwareOptions(JSON.parse(JSON.stringify(DEFAULT_HARDWARE_OPTIONS)));
+                    setCustomLightingCostPerFt(DEFAULT_LIGHTING_COST_PER_FT);
+                    setCustomGlassDoorAddCost(DEFAULT_GLASS_DOOR_ADDITIONAL_COST_PER_DOOR);
+                    setCustomFinishCosts({ ...DEFAULT_FINISH_COSTS_PER_SQFT_EXTERIOR });
+                    setCustomSofaUpholsteryCosts({ ...DEFAULT_SOFA_UPHOLSTERY_COSTS_PER_SQFT });
+                    setCustomSofaCushionCost(DEFAULT_SOFA_CUSHION_COST_PER_CUSHION);
+                    setCustomSofaLegSetCost(DEFAULT_SOFA_LEG_SET_COST);
+                    setCustomSofaArmCostPerPair(DEFAULT_SOFA_ARM_COST_PER_PAIR);
+                  }}
+                  className="px-4 py-2 text-sm font-medium text-indigo-700 border border-indigo-300 rounded-lg hover:bg-indigo-100 transition duration-200"
+                >
+                  Reset to Defaults
+                </button>
+              </div>
               <p className="text-sm text-gray-600 mb-6">
                 Adjust the base costs for materials, hardware, and labor here.
-                All values are displayed in Indian Rupees (₹).
+                All values are shown in {CURRENCY_SYMBOLS[currency]} ({currency}).
                 <span className="block mt-2 font-semibold text-indigo-700">
                   Your custom rates are automatically saved.
                 </span>
