@@ -11,3 +11,19 @@ code {
   font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
     monospace;
 }
+
+/* Toggle switch */
+.toggle-checkbox:checked {
+  right: 0;
+  border-color: #3b82f6;
+}
+.toggle-checkbox:checked + .toggle-label {
+  background-color: #3b82f6;
+}
+.toggle-checkbox {
+  right: 4px;
+  transition: all 0.2s ease-in-out;
+}
+.toggle-label {
+  transition: background-color 0.2s ease-in-out;
+}
